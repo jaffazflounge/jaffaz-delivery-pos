@@ -1,0 +1,1478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jaffaz Food Lounge - Delivery POS</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🛵</text></svg>">
+
+<style>
+body{font-family:Arial;background:#f4f7f6;margin:0;padding:10px}
+
+/* Layout Design for PC & Mobile */
+.main-wrapper { max-width: 1300px; margin: auto; }
+.header-title { text-align: center; margin-bottom: 20px; font-size: 28px; font-weight: bold; color: #343a40; }
+
+.app-layout { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+.sidebar { flex: 1; min-width: 260px; background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,.1); }
+.main-content { flex: 3; min-width: 320px; background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,.1); }
+
+h1,h3{text-align:center;margin:10px 0}
+.flex-row{display:flex;gap:10px;flex-wrap:wrap}
+.flex-row>*{flex:1;min-width:150px}
+input,select,button{width:100%;padding:8px;border:1px solid #ccc;border-radius:5px;box-sizing:border-box;}
+button{background:#007bff;color:#fff;border:none;font-weight:bold;cursor:pointer;}
+.btn-success{background:#28a745}
+.btn-danger{background:#dc3545;font-size:12px}
+.btn-backend{background:#343a40;margin-bottom:10px}
+.manage-btn{background:#6c757d;margin-bottom:10px}
+.btn-due{background:#17a2b8;margin-bottom:10px;}
+table{width:100%;border-collapse:collapse;margin-top:15px}
+th,td{padding:10px;border-bottom:1px solid #ddd;text-align:left;}
+th{background:#343a40;color:#fff}
+
+#backendPanel,#pwdModal,#editModal,#historyModal,#dueModal,#depositModal,#advanceModal,#onlineModal,#riderDeliveriesModal,#clearDataModal,#udhaarModal,#udhaarPwdModal,#manageRidersModal,#shiftCloseModal,#leaderboardModal,#riderTransferModal{display:none;background:#f8f9fa;padding:10px;border-radius:8px;margin-top:10px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:1000;}
+.modal-box{background:#fff;padding:20px;border-radius:10px;width:320px;max-width:90%;}
+.history-box{width:90%; max-width:900px; max-height:85vh; overflow-y:auto;}
+
+/* NAYA: Compact Table CSS for Recent Orders */
+.compact-table td, .compact-table th { padding: 6px 8px; font-size: 13px; }
+.compact-table button { padding: 5px; font-size: 11px; margin-bottom: 3px; width: 100%; }
+
+/* MOBILE */
+@media(max-width:768px){
+    .app-layout { flex-direction: column-reverse; } /* Mobile pe Sidebar neechay aur Main Content oopar aaye ga */
+    table,thead,tbody,th,td,tr{display:block}
+    thead{display:none}
+    tr{background:#f8f9fa; margin-bottom:15px; border-radius:10px; padding:10px; border:1px solid #ccc;}
+    td{border:none}
+    td:before{font-weight:bold;color:#555;display:block}
+    td:nth-child(1):before{content:"Date"}
+    td:nth-child(2):before{content:"Order"}
+    td:nth-child(3):before{content:"Customer"}
+    td:nth-child(4):before{content:"Amount"}
+    td:nth-child(5):before{content:"Rider"}
+    td:nth-child(6):before{content:"Status"}
+}
+</style>
+
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+</head>
+
+<body>
+
+<button onclick="openRiderTransferModal()" style="position:fixed; bottom:150px; right:20px; background:#17a2b8; color:#fff; border:none; border-radius:50%; width:55px; height:55px; font-size:26px; cursor:pointer; box-shadow:0 4px 6px rgba(0,0,0,0.3); z-index:999;" title="Rider Online Transfer">💳</button>
+
+<button onclick="openUdhaarModal()" style="position:fixed; bottom:85px; right:20px; background:#ffc107; color:#000; border:none; border-radius:50%; width:55px; height:55px; font-size:26px; cursor:pointer; box-shadow:0 4px 6px rgba(0,0,0,0.3); z-index:999;" title="Rider Udhaar">💸</button>
+
+<button onclick="openClearDataModal()" style="position:fixed; bottom:20px; right:20px; background:#dc3545; color:white; border:none; border-radius:50%; width:55px; height:55px; font-size:26px; cursor:pointer; box-shadow:0 4px 6px rgba(0,0,0,0.3); z-index:999;" title="Clear All Data">🗑️</button>
+
+<div class="main-wrapper">
+    <div class="header-title">Jaffaz Food Lounge - Delivery POS</div>
+
+    <div class="app-layout">
+        
+        <div class="sidebar">
+            <h3 style="margin-top:0;">Control Panel</h3>
+            <button class="manage-btn" onclick="openManageRidersModal()">⚙ Manage Riders & Petrol</button>
+            <button class="btn-success" style="background:#17a2b8; margin-bottom:10px; width:100%;" onclick="openOnlineModal()">📱 Online Payments Record</button>
+            <button class="btn-success" style="background:#6f42c1; margin-bottom:10px; width:100%;" onclick="openRiderDeliveriesModal()">🛵 Rider All Deliveries</button>
+            <button class="btn-success" style="background:#fd7e14; margin-bottom:10px; width:100%;" onclick="openAdvanceModal()">📝 Rider Amanat / Bulk Cash</button>
+
+            <button class="btn-success" style="background:#e83e8c; margin-bottom:10px; width:100%;" onclick="openLeaderboardModal()">🏆 Rider Leaderboard</button>
+            <button class="btn-danger" style="background:#343a40; margin-bottom:10px; width:100%; padding:10px; font-size:14px;" onclick="openShiftCloseModal()">🧾 Shift Closing</button>
+
+            <hr style="margin:20px 0; border:1px solid #eee;">
+
+            <h3>Sales Filter & History</h3>
+            <label style="font-size:13px; color:#555;">Start Date:</label>
+            <input type="date" id="startDate" style="margin-bottom:10px;">
+            <label style="font-size:13px; color:#555;">End Date:</label>
+            <input type="date" id="endDate" style="margin-bottom:10px;">
+            <label style="font-size:13px; color:#555;">Search Old Record:</label>
+            <input id="searchInput" placeholder="Search Order / Name / Rider" style="margin-bottom:10px;">
+            
+            <button class="btn-success" onclick="applyFilter()" style="margin-bottom:10px;">Apply & Show Popup</button>
+            <button onclick="resetFilter()">All Sales History</button>
+            
+            <div id="backendPanel">
+                <h3>Today Rider Cash Record</h3>
+                <div id="backendData"></div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            
+            <h3 style="margin-top:0;">Dispatch New Order</h3>
+            <form id="deliveryForm">
+            <div class="flex-row">
+            <input id="orderId" placeholder="Order #" required>
+            <input id="custName" placeholder="Customer" required>
+            <input type="number" id="amount" placeholder="Total Amount" required>
+            </div>
+            <div class="flex-row" style="margin-top:10px;">
+            <div style="width:100%">
+            <select id="riderSelect" onchange="showRiderBalance()" required></select>
+            <div id="riderBalance" style="color:#d9534f;font-weight:bold;font-size:13px;margin-top:4px;"></div>
+            </div>
+            <select id="paymentMethod">
+            <option>COD</option><option>Cash Paid</option><option>Bank Paid</option>
+            </select>
+            </div>
+            <button class="btn-success" style="margin-top:15px; padding:12px; font-size:16px;">🚀 Dispatch Order</button>
+            </form>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:40px; border-bottom:2px solid #ccc; padding-bottom:10px; flex-wrap:wrap; gap:10px;">
+                <h3 style="margin:0;">Recent / Active Orders</h3>
+                <input id="recentSearchInput" placeholder="🔍 Search Active Order..." style="width:250px; max-width:100%; border:2px solid #007bff;" oninput="render(orders)">
+            </div>
+            
+            <table class="compact-table">
+            <thead>
+            <tr><th>Date</th><th>Order</th><th>Customer</th><th>Amount</th><th>Rider</th><th>Status</th></tr>
+            </thead>
+            <tbody id="logTableBody"></tbody>
+            </table>
+        </div>
+
+    </div>
+</div>
+
+<div id="riderTransferModal" class="modal">
+<div class="modal-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #ddd; padding-bottom:10px; margin-bottom:10px;">
+        <h3 style="margin:0; color:#17a2b8;">💳 Rider Online Transfer</h3>
+        <button class="btn-danger" style="width:auto; padding:5px 15px;" onclick="riderTransferModal.style.display='none'">Close</button>
+    </div>
+    <p style="font-size:12px;color:#555;margin-top:0;">Rider ne jo bill online account mein bheje hain</p>
+    
+    <label>Select Rider:</label>
+    <select id="transferRiderSelect" style="margin-bottom:10px;"></select>
+    
+    <label>Amount Bheji (Rs):</label>
+    <input type="number" id="transferAmount" style="margin-bottom:10px;" placeholder="Kitne paise online kiye?">
+    
+    <button class="btn-success" onclick="saveRiderTransfer()">Save Transfer</button>
+    
+    <h4 style="margin-top:20px; border-bottom:1px solid #ccc; padding-bottom:5px;">Today's Online Transfers:</h4>
+    <div id="transferList" style="max-height:150px; overflow-y:auto; font-size:14px; margin-bottom:10px;"></div>
+</div>
+</div>
+
+<div id="leaderboardModal" class="modal">
+<div class="modal-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #ddd; padding-bottom:10px; margin-bottom:15px;">
+        <h3 style="margin:0; color:#e83e8c;">🏆 Rider Leaderboard</h3>
+        <button class="btn-danger" style="width:auto; padding:5px 15px;" onclick="leaderboardModal.style.display='none'">Close</button>
+    </div>
+    
+    <select id="leaderboardFilter" onchange="renderLeaderboard()" style="margin-bottom:15px;">
+        <option value="daily">Today (Daily)</option>
+        <option value="weekly">Last 7 Days (Weekly)</option>
+        <option value="monthly">This Month</option>
+        <option value="yearly">This Year</option>
+    </select>
+    
+    <div id="leaderboardGraph" style="max-height:300px; overflow-y:auto; padding-right:5px;"></div>
+</div>
+</div>
+
+<div id="shiftCloseModal" class="modal">
+<div class="modal-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #ddd; padding-bottom:10px; margin-bottom:15px;">
+        <h3 style="margin:0; color:#dc3545;">🧾 Shift Closing</h3>
+        <button class="btn-danger" style="width:auto; padding:5px 15px;" onclick="shiftCloseModal.style.display='none'">Close</button>
+    </div>
+    
+    <div style="background:#f8f9fa; padding:10px; border-radius:5px; border:1px solid #ccc; font-size:14px; margin-bottom:15px;">
+        <div style="display:flex; justify-content:space-between; margin-bottom:5px;"><span>Total Orders Dispatched:</span> <b id="scOrders">0</b></div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:5px; color:#28a745;"><span>Total Delivered:</span> <b id="scDelivered">0</b></div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:5px; color:#dc3545;"><span>Total Cancelled/Returned:</span> <b id="scReturned">0</b></div>
+        <hr style="border-top:1px solid #ddd; margin:10px 0;">
+        <div style="display:flex; justify-content:space-between; margin-bottom:5px; font-size:16px;"><span>Cash Collection (COD):</span> <b id="scCod">Rs 0</b></div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:5px; font-size:16px;"><span>Online Payments:</span> <b id="scOnline">Rs 0</b></div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:5px; font-size:16px; color:#d9534f;"><span>Petrol Expenses:</span> <b id="scPetrol">Rs 0</b></div>
+    </div>
+    
+    <label style="font-weight:bold;">Enter Password to Close Shift:</label>
+    <input type="password" id="shiftClosePwd" style="margin-bottom:10px; margin-top:5px;" placeholder="******">
+    
+    <button class="btn-success" style="background:#343a40; font-size:16px; padding:10px;" onclick="confirmShiftClose()">Submit & Close Shift</button>
+</div>
+</div>
+
+<div id="manageRidersModal" class="modal">
+<div class="modal-box history-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #ddd; padding-bottom:10px; margin-bottom:10px;">
+        <h3 style="margin:0;">⚙ Manage Riders & Petrol Record</h3>
+        <button class="btn-danger" style="width:auto; padding:5px 15px;" onclick="manageRidersModal.style.display='none'">Close X</button>
+    </div>
+    
+    <h4 style="margin:10px 0 5px 0;">Add / Remove Riders</h4>
+    <div class="flex-row">
+        <input id="newRiderName" placeholder="Rider Name">
+        <button class="btn-success" onclick="addRider()">Add Rider</button>
+    </div>
+    <div id="riderList" style="margin-top:10px; margin-bottom:20px; border-bottom:1px solid #ccc; padding-bottom:10px;"></div>
+    
+    <h4 style="margin:10px 0 5px 0;">Petrol Payments Record</h4>
+    <div class="flex-row" style="margin-bottom:10px;">
+        <input type="date" id="petrolDateFilter" onchange="renderPetrolRecords()">
+        <select id="petrolRiderFilter" onchange="renderPetrolRecords()"></select>
+    </div>
+    
+    <h3 id="petrolTotalDisplay" style="color:#28a745; margin:10px 0;">Total Petrol: Rs 0</h3>
+    <div id="petrolList" style="max-height:200px; overflow-y:auto; font-size:14px; margin-bottom:10px;"></div>
+</div>
+</div>
+
+<div id="pwdModal" class="modal">
+<div class="modal-box">
+<h3>Password</h3>
+<input type="password" id="pwdInput" style="margin-bottom:10px;">
+<button class="btn-success" onclick="confirmPassword()">Confirm</button>
+<button class="btn-danger" style="margin-top:10px; width:100%" onclick="pwdModal.style.display='none'; if(actionType==='allPaid') riderDeliveriesModal.style.display='flex';">Cancel</button>
+</div>
+</div>
+
+<div id="editModal" class="modal">
+<div class="modal-box">
+<h3>Edit Dispatched Order</h3>
+<label>Change Rider:</label>
+<select id="editRiderSelect" style="margin-bottom:10px;"></select>
+
+<label>Extra Amount (Bottle etc):</label>
+<input type="number" id="editExtraAmt" style="margin-bottom:10px;" oninput="autoAdjustCod()">
+
+<div style="background:#e9ecef; padding:10px; border-radius:5px; margin-bottom:10px; border:1px solid #ccc;">
+    <label style="font-weight:bold; font-size:14px;">Mark Complete Bill As (Tick One):</label>
+    <div style="display:flex; gap:10px; margin-top:5px; margin-bottom:10px; font-size:13px;">
+        <label style="cursor:pointer;"><input type="checkbox" id="editChkCashPaid" onchange="handleEditCheckboxes('Cash')"> Full Cash Paid</label>
+        <label style="cursor:pointer;"><input type="checkbox" id="editChkBankPaid" onchange="handleEditCheckboxes('Bank')"> Full Bank Paid</label>
+    </div>
+    
+    <label style="font-size:12px; color:#555; margin-bottom:5px; display:block;">Ya phir alag alag amounts likhein:</label>
+    
+    <label>Bank Paid Amount (Rs):</label>
+    <input type="number" id="editBankAmt" style="margin-bottom:5px;" oninput="autoAdjustCod()">
+    
+    <label>Cash Paid at Cafe (Rs):</label>
+    <input type="number" id="editCashPaidAmt" style="margin-bottom:5px;" oninput="autoAdjustCod()">
+</div>
+
+<label>COD Amount (Pending Cash):</label>
+<input type="number" id="editCodAmt" style="margin-bottom:10px;">
+
+<div class="flex-row" style="margin-top:15px;">
+<button class="btn-success" onclick="saveEdit()">Save Changes</button>
+<button class="btn-danger" onclick="editModal.style.display='none'">Cancel</button>
+</div>
+</div>
+</div>
+
+<div id="historyModal" class="modal">
+<div class="modal-box history-box">
+<div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #ddd; padding-bottom:10px; margin-bottom:10px;">
+    <h3 style="margin:0;">Sales History Record</h3>
+    <button class="btn-danger" style="width:auto; padding:5px 15px;" onclick="historyModal.style.display='none'">Close X</button>
+</div>
+<table style="margin-top:0;">
+<thead>
+<tr><th>Date</th><th>Order</th><th>Customer</th><th>Amount</th><th>Rider</th><th>Status</th></tr>
+</thead>
+<tbody id="historyTableBody"></tbody>
+</table>
+</div>
+</div>
+
+<div id="dueModal" class="modal">
+<div class="modal-box">
+    <h3>Check Rider Due</h3>
+    <label>Select Rider:</label>
+    <select id="dueRiderSelect" onchange="calcDue()" style="margin-bottom:10px;"></select>
+    <h2 id="dueAmountText" style="text-align:center;color:#d9534f;margin:15px 0;">Rs 0</h2>
+    <button class="btn-danger" style="width:100%" onclick="dueModal.style.display='none'">Close</button>
+</div>
+</div>
+
+<div id="depositModal" class="modal">
+<div class="modal-box">
+    <h3 id="depositTitle">Deposit Cash</h3>
+    <label>Amount (Rs):</label>
+    <input type="number" id="depositAmt" style="margin-bottom:10px;">
+    
+    <label>Admin Password:</label>
+    <input type="password" id="depositPwd" style="margin-bottom:10px;">
+    
+    <button class="btn-success" onclick="confirmDeposit()">Submit Deposit</button>
+    <button class="btn-danger" style="margin-top:10px; width:100%" onclick="depositModal.style.display='none'">Cancel</button>
+</div>
+</div>
+
+<div id="advanceModal" class="modal">
+<div class="modal-box">
+    <h3>📝 Rider Amanat / Bulk Cash</h3>
+    <label>Select Rider:</label>
+    <select id="advRiderSelect" style="margin-bottom:10px;"></select>
+    <label>Amount Jama Karein (Rs):</label>
+    <input type="number" id="advAmount" style="margin-bottom:10px;" placeholder="Kitne paise diye?">
+    <button class="btn-success" onclick="saveAdvance()">Save Amanat</button>
+    
+    <h4 style="margin-top:20px; border-bottom:1px solid #ccc; padding-bottom:5px;">Hamare paas Jama (Record):</h4>
+    <div id="advList" style="max-height:150px; overflow-y:auto; font-size:14px; margin-bottom:10px;"></div>
+    
+    <button class="btn-danger" style="width:100%" onclick="advanceModal.style.display='none'">Close</button>
+</div>
+</div>
+
+<div id="udhaarModal" class="modal">
+<div class="modal-box">
+    <h3>💸 Rider Udhaar</h3>
+    <label>Select Rider:</label>
+    <select id="udhaarRiderSelect" style="margin-bottom:10px;"></select>
+    <label>Udhaar Amount (Rs):</label>
+    <input type="number" id="udhaarAmount" style="margin-bottom:10px;" placeholder="Kitne paise diye?">
+    <button class="btn-success" onclick="saveUdhaar()">Save Udhaar</button>
+    
+    <h4 style="margin-top:20px; border-bottom:1px solid #ccc; padding-bottom:5px;">Pending Udhaar List:</h4>
+    <div id="udhaarList" style="max-height:150px; overflow-y:auto; font-size:14px; margin-bottom:10px;"></div>
+    
+    <button class="btn-danger" style="width:100%" onclick="udhaarModal.style.display='none'">Close</button>
+</div>
+</div>
+
+<div id="udhaarPwdModal" class="modal">
+<div class="modal-box">
+    <h3 style="color:#28a745;">Confirm Udhaar Received</h3>
+    <p style="font-size:12px;color:#555;">Kisko paise wapis mile hain? Apna password lagayen.</p>
+    <input type="password" id="udhaarPwdInput" style="margin-bottom:10px;">
+    <button class="btn-success" onclick="confirmClearUdhaar()">Confirm & Clear</button>
+    <button class="btn-danger" style="margin-top:10px; width:100%" onclick="udhaarPwdModal.style.display='none'">Cancel</button>
+</div>
+</div>
+
+<div id="onlineModal" class="modal">
+<div class="modal-box">
+    <h3>📱 Online Payments</h3>
+    
+    <input type="date" id="onlineDateFilter" onchange="openOnlineModal()" style="margin-bottom:10px;">
+    <select id="onlineRiderFilter" onchange="openOnlineModal()" style="margin-bottom:10px;"></select>
+    <input id="onlineSearchInput" placeholder="🔍 Search Amount or Order..." oninput="openOnlineModal()" style="margin-bottom:10px;">
+    
+    <div id="onlinePaymentsList" style="max-height:300px; overflow-y:auto; font-size:14px; margin-bottom:10px;"></div>
+    <button class="btn-danger" style="width:100%" onclick="onlineModal.style.display='none'">Close</button>
+</div>
+</div>
+
+<div id="riderDeliveriesModal" class="modal">
+<div class="modal-box history-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #ddd; padding-bottom:10px; margin-bottom:10px;">
+        <h3 style="margin:0;">🛵 Rider All Deliveries</h3>
+        <button class="btn-danger" style="width:auto; padding:5px 15px;" onclick="riderDeliveriesModal.style.display='none'">Close X</button>
+    </div>
+    
+    <div class="flex-row">
+        <select id="riderDeliveriesSelect" onchange="showRiderDeliveries()" style="margin-bottom:15px;"></select>
+        <input type="date" id="riderDelDateFilter" onchange="showRiderDeliveries()" style="margin-bottom:15px;">
+    </div>
+    
+    <div style="background:#f8f9fa; padding:10px; border-radius:5px; margin-bottom:10px; border:1px solid #ccc;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:5px;">
+            <div>
+                <h4 style="margin:0; color:#d9534f;" id="riderDelDueAmount">Total Pending Cash (Due): Rs 0</h4>
+                <div id="riderClearedHistory" style="font-size:12px; color:#28a745; margin-top:3px;"></div>
+            </div>
+            <button class="btn-success" style="padding:4px 10px; width:auto; font-size:13px;" onclick="promptAllPaid()">💰 All Paid / Clear Pending</button>
+        </div>
+        
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <span><label style="font-size:14px;">Per Ride Rs: </label><input type="number" id="perRideRate" oninput="saveRideRate()" style="width:80px; padding:4px;"></span>
+            
+            <div style="display:flex; align-items:center; gap:10px;">
+                <h4 style="margin:0; color:#28a745;" id="riderPetrolTotal">Total Petrol: Rs 0</h4>
+                <button class="btn-success" style="padding:4px 10px; width:auto; font-size:13px;" onclick="savePetrolPayment()">Save Petrol</button>
+            </div>
+        </div>
+    </div>
+
+    <table style="margin-top:0;">
+    <thead>
+    <tr><th>Date</th><th>Order</th><th>Customer</th><th>Amount</th><th>Rider</th><th>Status</th></tr>
+    </thead>
+    <tbody id="riderDeliveriesTableBody"></tbody>
+    </table>
+</div>
+</div>
+
+<div id="clearDataModal" class="modal">
+<div class="modal-box">
+    <h3 style="color:#dc3545;">⚠️ Delete All Data</h3>
+    <label>Enter Master Password:</label>
+    <input type="password" id="clearDataPwd" style="margin-bottom:10px;" placeholder="******">
+    <button class="btn-success" style="background:#dc3545;" onclick="confirmClearData()">Confirm Delete</button>
+    <button class="btn-danger" style="background:#6c757d; margin-top:10px; width:100%" onclick="clearDataModal.style.display='none'">Cancel</button>
+</div>
+</div>
+
+<script>
+// ==== FIREBASE SETUP ====
+const firebaseConfig = {
+  apiKey: "AIzaSyBeYKhXoCcVopsQX3tx4qX10zhDxxqg9BA",
+  authDomain: "jaffaz-delivery-pos.firebaseapp.com",
+  databaseURL: "https://jaffaz-delivery-pos-default-rtdb.firebaseio.com",
+  projectId: "jaffaz-delivery-pos",
+  storageBucket: "jaffaz-delivery-pos.firebasestorage.app",
+  messagingSenderId: "993926009307",
+  appId: "1:993926009307:web:a4070e5c86d8d1ac9ed7fe"
+};
+// Initialize Firebase
+firebase.initializeApp(firebaseConfig);
+const database = firebase.database();
+// ========================
+
+const adminPasswords={Usman:"2255",Bilal:"6633",Shoaib:"4472"};
+let actionType=null,actionIndex=null;
+let editIndex=null; 
+let currentDepositRider=null; 
+let clearUdhaarIndex=null; 
+
+// Initial Empty Arrays (Will be updated by Firebase automatically)
+let riders=["Ali","Usman"];
+let orders=[];
+let deposits=[]; 
+let advances=[]; 
+let rideRates={}; 
+let udhaars=[]; 
+let petrolPayments=[]; 
+let shiftReports=[]; 
+let riderTransfers=[];
+
+// 🔥 FIREBASE REAL-TIME DATA LISTENER 🔥
+database.ref('posData').on('value', (snapshot) => {
+    let data = snapshot.val() || {};
+    
+    riders = data.riders || ["Ali","Usman"];
+    orders = data.orders || [];
+    deposits = data.deposits || [];
+    advances = data.advances || [];
+    rideRates = data.rideRates || {};
+    udhaars = data.udhaars || [];
+    petrolPayments = data.petrolPayments || [];
+    shiftReports = data.shiftReports || [];
+    riderTransfers = data.riderTransfers || [];
+
+    updateUI();
+    render(orders);
+    showRiderBalance();
+    
+    // Auto-update open modals so data syncs live across devices
+    if(backendPanel.style.display === "block") renderBackendData();
+    if(document.getElementById('riderTransferModal').style.display === 'flex') renderRiderTransfers();
+    if(document.getElementById('advanceModal').style.display === 'flex') renderAdvances();
+    if(document.getElementById('udhaarModal').style.display === 'flex') renderUdhaars();
+    if(document.getElementById('manageRidersModal').style.display === 'flex') renderPetrolRecords();
+    if(document.getElementById('riderDeliveriesModal').style.display === 'flex') showRiderDeliveries();
+});
+
+function getBusinessDate(){
+let d=new Date();
+if(d.getHours()<4) d.setDate(d.getDate()-1); 
+let y = d.getFullYear();
+let m = String(d.getMonth()+1).padStart(2,'0');
+let day = String(d.getDate()).padStart(2,'0');
+return y+"-"+m+"-"+day;
+}
+
+function getCod(o) { 
+    if(o.status === "Returned") return 0;
+    return o.codAmount !== undefined ? o.codAmount : (o.payment==="COD"?o.amount:0); 
+}
+function getOnline(o) { 
+    if(o.status === "Returned") return 0;
+    return o.onlineAmount !== undefined ? o.onlineAmount : ((o.payment==="Paid" || o.payment==="Online Paid" || o.payment==="Bank Paid")?o.amount:0); 
+}
+function getCashPaid(o) { 
+    if(o.status === "Returned") return 0;
+    return o.cashPaidAmount !== undefined ? o.cashPaidAmount : (o.payment==="Cash Paid"?o.amount:0); 
+}
+
+function getPendingCod(o) {
+    if(o.settled || o.status === "Returned") return 0; 
+    return o.pendingCod !== undefined ? o.pendingCod : getCod(o);
+}
+
+// Rider Transfer Functions
+function openRiderTransferModal() {
+    document.getElementById('transferRiderSelect').innerHTML = '<option value="">Select Rider...</option>' + riders.map(r=>`<option value="${r}">${r}</option>`).join("");
+    document.getElementById('transferAmount').value = '';
+    renderRiderTransfers();
+    document.getElementById('riderTransferModal').style.display = "flex";
+}
+
+function saveRiderTransfer() {
+    let r = document.getElementById('transferRiderSelect').value;
+    let amt = +document.getElementById('transferAmount').value;
+    if(!r || amt <= 0) return alert("Bhai, Rider aur Amount dono theek se likhein!");
+
+    riderTransfers.unshift({ 
+        rider: r, 
+        amount: amt, 
+        date: getBusinessDate(), 
+        time: new Date().toLocaleTimeString() 
+    });
+    save();
+    renderRiderTransfers();
+    document.getElementById('transferAmount').value = '';
+}
+
+function renderRiderTransfers() {
+    let today = getBusinessDate();
+    let html = "";
+    let todayTransfers = riderTransfers.filter(t => t.date === today);
+    
+    todayTransfers.forEach((t) => {
+        let actualIndex = riderTransfers.indexOf(t);
+        html += `<div style="display:flex; justify-content:space-between; align-items:center; background:#eee; padding:8px; margin-bottom:5px; border-radius:4px;">
+                    <span><b>${t.rider}</b> <br><small>${t.time}</small></span>
+                    <span style="color:#007bff;font-weight:bold;">Rs ${t.amount}</span>
+                    <button class="btn-danger" style="width:auto; padding:2px 6px; font-size:11px;" onclick="deleteTransfer(${actualIndex})">X</button>
+                 </div>`;
+    });
+    if(html === "") html = "<div style='text-align:center;color:#666;'>Aaj koi online transfer nahi hui.</div>";
+    document.getElementById('transferList').innerHTML = html;
+}
+
+function deleteTransfer(index) {
+    if(confirm("Yeh transfer record delete kar dein?")) {
+        riderTransfers.splice(index, 1);
+        save();
+        renderRiderTransfers();
+    }
+}
+
+// Bulk All Paid Function Trigger
+function promptAllPaid() {
+    let r = document.getElementById('riderDeliveriesSelect').value;
+    if(!r) return alert("Please select a rider first!");
+    
+    let globalDue = 0;
+    orders.forEach(o => {
+        if(o.rider === r && o.status !== "Delivered" && o.status !== "Returned") globalDue += getCod(o);
+    });
+    
+    if(globalDue <= 0) return alert("Bhai, is rider ka koi pending cash nahi hai!");
+
+    actionType = 'allPaid';
+    actionIndex = r; 
+    document.getElementById('riderDeliveriesModal').style.display = 'none'; 
+    pwdModal.style.display="flex";
+    pwdInput.value="";
+}
+
+function openShiftCloseModal() {
+    document.getElementById('shiftClosePwd').value = "";
+    let today = getBusinessDate();
+    let tOrders = 0, tDelivered = 0, tReturned = 0, tCod = 0, tOnline = 0, tPetrol = 0;
+    
+    orders.forEach(o => {
+        if(o.date === today) {
+            tOrders++;
+            if(o.status === "Delivered") tDelivered++;
+            if(o.status === "Returned") tReturned++;
+            if(o.status === "Delivered") {
+                tCod += getCod(o);
+                tOnline += getOnline(o);
+            }
+        }
+    });
+    
+    petrolPayments.forEach(p => { if(p.date === today) tPetrol += p.amount; });
+    
+    document.getElementById('scOrders').innerText = tOrders;
+    document.getElementById('scDelivered').innerText = tDelivered;
+    document.getElementById('scReturned').innerText = tReturned;
+    document.getElementById('scCod').innerText = "Rs " + tCod;
+    document.getElementById('scOnline').innerText = "Rs " + tOnline;
+    document.getElementById('scPetrol').innerText = "Rs " + tPetrol;
+    
+    document.getElementById('shiftCloseModal').style.display = 'flex';
+}
+
+function confirmShiftClose() {
+    let pwd = document.getElementById('shiftClosePwd').value;
+    let user = null;
+    for(let u in adminPasswords) if(adminPasswords[u] === pwd) user = u;
+    
+    if(!user) return alert("Wrong Password!");
+    
+    let report = {
+        date: getBusinessDate(),
+        time: new Date().toLocaleTimeString(),
+        closedBy: user,
+        totalOrders: document.getElementById('scOrders').innerText,
+        delivered: document.getElementById('scDelivered').innerText,
+        returned: document.getElementById('scReturned').innerText,
+        cod: document.getElementById('scCod').innerText,
+        online: document.getElementById('scOnline').innerText,
+        petrol: document.getElementById('scPetrol').innerText
+    };
+    
+    shiftReports.push(report);
+    save(); 
+    
+    alert("Shift successfully closed by: " + user);
+    document.getElementById('shiftCloseModal').style.display = 'none';
+}
+
+function openLeaderboardModal() {
+    document.getElementById('leaderboardFilter').value = 'daily';
+    renderLeaderboard();
+    document.getElementById('leaderboardModal').style.display = 'flex';
+}
+
+function renderLeaderboard() {
+    let filter = document.getElementById('leaderboardFilter').value;
+    let bDate = getBusinessDate();
+    let bYear = bDate.split('-')[0];
+    let bMonth = bDate.split('-')[1];
+    
+    let lastWeek = new Date();
+    lastWeek.setDate(lastWeek.getDate() - 7);
+    let lwStr = lastWeek.toISOString().split('T')[0]; 
+    
+    let riderCounts = {};
+    riders.forEach(r => riderCounts[r] = 0);
+    
+    orders.forEach(o => {
+        if(o.status === "Delivered") {
+            let match = false;
+            if(filter === 'daily' && o.date === bDate) match = true;
+            else if(filter === 'weekly' && o.date >= lwStr) match = true;
+            else if(filter === 'monthly' && o.date.startsWith(bYear + "-" + bMonth)) match = true;
+            else if(filter === 'yearly' && o.date.startsWith(bYear)) match = true;
+            
+            if(match) {
+                if(riderCounts[o.rider] !== undefined) riderCounts[o.rider]++;
+                else riderCounts[o.rider] = 1;
+            }
+        }
+    });
+    
+    let maxCount = 0;
+    for(let r in riderCounts) if(riderCounts[r] > maxCount) maxCount = riderCounts[r];
+    
+    let sortedRiders = Object.keys(riderCounts).sort((a,b) => riderCounts[b] - riderCounts[a]);
+    
+    let html = "";
+    sortedRiders.forEach(r => {
+        let count = riderCounts[r];
+        let percentage = maxCount === 0 ? 0 : (count / maxCount) * 100;
+        html += `
+        <div style="margin-bottom:12px;">
+            <div style="display:flex; justify-content:space-between; font-size:14px; margin-bottom:4px; font-weight:bold;">
+                <span>${r}</span>
+                <span style="color:#e83e8c;">${count} Orders</span>
+            </div>
+            <div style="width:100%; background:#e9ecef; border-radius:5px; overflow:hidden; height:18px;">
+                <div style="width:${percentage}%; background:#28a745; height:100%; transition:width 0.5s;"></div>
+            </div>
+        </div>`;
+    });
+    
+    if(maxCount === 0) html = "<div style='text-align:center;color:#666;'>No completed deliveries in this period.</div>";
+    document.getElementById('leaderboardGraph').innerHTML = html;
+}
+
+function openManageRidersModal() {
+    document.getElementById('petrolDateFilter').value = getBusinessDate();
+    updateUI(); 
+    renderPetrolRecords();
+    document.getElementById('manageRidersModal').style.display = "flex";
+}
+
+function renderPetrolRecords() {
+    let filterDate = document.getElementById('petrolDateFilter').value || getBusinessDate();
+    let filterRider = document.getElementById('petrolRiderFilter').value;
+    
+    let html = "";
+    let total = 0;
+    
+    petrolPayments.forEach((p, idx) => {
+        if (p.date === filterDate) {
+            if (!filterRider || p.rider === filterRider) {
+                total += p.amount;
+                html += `<div style="display:flex; justify-content:space-between; align-items:center; background:#eee; padding:8px; margin-bottom:5px; border-radius:4px;">
+                            <span><b>${p.rider}</b> <small>(${p.time})</small></span>
+                            <span style="color:#28a745;font-weight:bold;">Rs ${p.amount}</span>
+                            <button class="btn-danger" style="width:auto; padding:2px 6px; font-size:11px;" onclick="deletePetrolPayment(${idx})">X</button>
+                         </div>`;
+            }
+        }
+    });
+    
+    if (html === "") html = "<div style='text-align:center;color:#666;'>Koi petrol record nahi hai.</div>";
+    document.getElementById('petrolList').innerHTML = html;
+    document.getElementById('petrolTotalDisplay').innerText = "Total Petrol: Rs " + total;
+}
+
+function deletePetrolPayment(idx) {
+    if(confirm("Are you sure you want to delete this petrol payment?")) {
+        petrolPayments.splice(idx, 1);
+        save();
+        renderPetrolRecords();
+    }
+}
+
+function savePetrolPayment() {
+    let r = document.getElementById('riderDeliveriesSelect').value;
+    let filterDate = document.getElementById('riderDelDateFilter').value || getBusinessDate();
+    if(!r) return alert("Please select a rider first!");
+    
+    let rate = document.getElementById('perRideRate').value;
+    let dataCount = orders.filter(o => o.rider === r && o.date === filterDate && o.status !== "Returned").length;
+    let totalPetrol = (rate ? parseFloat(rate) : 0) * dataCount;
+    
+    if(totalPetrol <= 0) return alert("Total petrol amount is 0, cannot save!");
+    
+    if(confirm(`Kya aap ${r} ko Rs ${totalPetrol} petrol cash save karna chahte hain?`)) {
+        petrolPayments.push({
+            rider: r,
+            date: filterDate,
+            amount: totalPetrol,
+            time: new Date().toLocaleTimeString()
+        });
+        save();
+        alert("Petrol payment saved successfully!");
+    }
+}
+
+function toggleBackend(){
+if(backendPanel.style.display==="none" || backendPanel.style.display===""){
+    backendPanel.style.display="block";
+    renderBackendData();
+} else {
+    backendPanel.style.display="none";
+}
+}
+
+function renderBackendData(){
+let today = getBusinessDate();
+let riderStats = {};
+
+riders.forEach(r => riderStats[r] = { cod: 0, paid: 0, deliveries: 0 });
+
+orders.forEach(o => {
+    if(!o.settled) {
+        if(!riderStats[o.rider]) riderStats[o.rider] = { cod: 0, paid: 0, deliveries: 0 };
+        riderStats[o.rider].deliveries += 1;
+        riderStats[o.rider].cod += getPendingCod(o); 
+        riderStats[o.rider].paid += getOnline(o);
+    }
+});
+
+let html = `<table><tr><th>Rider</th><th>Pending Orders</th><th>COD (Pending Cash)</th><th>Action</th></tr>`;
+for(let r in riderStats){
+    html += `<tr>
+    <td>${r}</td>
+    <td>${riderStats[r].deliveries}</td>
+    <td style="color:green; font-weight:bold;">Rs ${riderStats[r].cod}</td>
+    <td><button class="btn-success" style="padding:4px; font-size:12px;" onclick="depositCash('${r}')">Deposit Cash</button></td>
+    </tr>`;
+}
+html += `</table>`;
+
+html += `<h4 style="margin-top:20px; border-bottom:1px solid #ccc; padding-bottom:5px;">Recent Cash Deposits</h4>`;
+html += `<table><tr><th>Time</th><th>Rider</th><th>Amount</th><th>Received By</th></tr>`;
+let todayDeposits = deposits.filter(d => d.date === today);
+if(todayDeposits.length === 0) html += `<tr><td colspan="4" style="text-align:center;">No deposits today</td></tr>`;
+todayDeposits.forEach(d => {
+    html += `<tr>
+    <td>${d.time}</td>
+    <td>${d.rider}</td>
+    <td style="color:green;font-weight:bold;">Rs ${d.amount}</td>
+    <td><b>${d.receivedBy}</b></td>
+    </tr>`;
+});
+html += `</table>`;
+
+document.getElementById('backendData').innerHTML = html;
+}
+
+function depositCash(riderName) {
+    currentDepositRider = riderName;
+    document.getElementById('depositTitle').innerText = "Deposit - " + riderName;
+    document.getElementById('depositPwd').value = "";
+    
+    let total = 0;
+    orders.forEach(o => { if(o.rider === riderName && !o.settled) total += getPendingCod(o); });
+    document.getElementById('depositAmt').value = total;
+    
+    document.getElementById('depositModal').style.display = "flex";
+}
+
+function confirmDeposit() {
+    let user = null;
+    let pwd = document.getElementById('depositPwd').value;
+    for(let u in adminPasswords) if(adminPasswords[u] === pwd) user = u;
+    if(!user) return alert("Wrong Password");
+
+    let amt = +document.getElementById('depositAmt').value;
+    if(amt <= 0) return alert("Please enter valid amount");
+
+    let r = currentDepositRider;
+    let remaining = amt;
+
+    for(let i = orders.length - 1; i >= 0; i--) {
+        let o = orders[i];
+        if(o.rider === r && !o.settled) {
+            let pending = getPendingCod(o);
+            if(pending > 0) {
+                if(remaining >= pending) {
+                    remaining -= pending;
+                    o.pendingCod = 0;
+                    o.settled = true;
+                    o.settledBy = user;
+                } else {
+                    o.pendingCod = pending - remaining;
+                    remaining = 0;
+                    break; 
+                }
+            } else {
+                o.settled = true;
+                o.settledBy = user;
+            }
+        }
+    }
+
+    deposits.unshift({
+        rider: r,
+        amount: amt,
+        receivedBy: user,
+        date: getBusinessDate(),
+        time: new Date().toLocaleTimeString()
+    });
+
+    alert(r + " ne Rs " + amt + " jama karwaye. Received by: " + user);
+    
+    save();
+    render(orders);
+    if(backendPanel.style.display === "block") renderBackendData();
+    showRiderBalance();
+    document.getElementById('depositModal').style.display = "none";
+}
+
+function openDueModal() {
+    document.getElementById('dueRiderSelect').innerHTML = '<option value="">Select Rider...</option>' + riders.map(r=>`<option value="${r}">${r}</option>`).join("");
+    document.getElementById('dueAmountText').innerText = "Rs 0";
+    document.getElementById('dueModal').style.display = "flex";
+}
+
+function calcDue() {
+    let r = document.getElementById('dueRiderSelect').value;
+    let total = 0;
+    if(r) {
+        orders.forEach(o => {
+            if(o.rider === r && !o.settled) total += getPendingCod(o);
+        });
+    }
+    document.getElementById('dueAmountText').innerText = "Rs " + total;
+}
+
+function openAdvanceModal() {
+    document.getElementById('advRiderSelect').innerHTML = '<option value="">Select Rider...</option>' + riders.map(r=>`<option value="${r}">${r}</option>`).join("");
+    document.getElementById('advAmount').value = '';
+    renderAdvances();
+    document.getElementById('advanceModal').style.display = "flex";
+}
+
+function saveAdvance() {
+    let r = document.getElementById('advRiderSelect').value;
+    let amt = +document.getElementById('advAmount').value;
+    if(!r || amt <= 0) return alert("Bhai, Rider aur Amount dono theek se likhein!");
+
+    advances.push({ rider: r, amount: amt });
+    save();
+    renderAdvances();
+    document.getElementById('advAmount').value = '';
+}
+
+function renderAdvances() {
+    let totals = {};
+    advances.forEach(a => {
+        if(!totals[a.rider]) totals[a.rider] = 0;
+        totals[a.rider] += a.amount;
+    });
+    let html = "";
+    for(let r in totals) {
+        if(totals[r] > 0) {
+            html += `<div style="display:flex; justify-content:space-between; align-items:center; background:#eee; padding:8px; margin-bottom:5px; border-radius:4px;">
+                        <span><b>${r}</b></span>
+                        <span style="color:green;font-weight:bold;">Rs ${totals[r]}</span>
+                        <button class="btn-danger" style="width:auto; padding:4px 8px;" onclick="clearAdvance('${r}')">Clear (Hisaab Done)</button>
+                     </div>`;
+        }
+    }
+    if(html === "") html = "<div style='text-align:center;color:#666;'>Koi Amanat jama nahi hai.</div>";
+    document.getElementById('advList').innerHTML = html;
+}
+
+function clearAdvance(r) {
+    if(confirm(r + " ka amanat cash clear kar dein? (Kya hisaab ho gaya hai?)")) {
+        advances = advances.filter(a => a.rider !== r);
+        save();
+        renderAdvances();
+    }
+}
+
+function openUdhaarModal() {
+    document.getElementById('udhaarRiderSelect').innerHTML = '<option value="">Select Rider...</option>' + riders.map(r=>`<option value="${r}">${r}</option>`).join("");
+    document.getElementById('udhaarAmount').value = '';
+    renderUdhaars();
+    document.getElementById('udhaarModal').style.display = "flex";
+}
+
+function saveUdhaar() {
+    let r = document.getElementById('udhaarRiderSelect').value;
+    let amt = +document.getElementById('udhaarAmount').value;
+    if(!r || amt <= 0) return alert("Bhai, Rider aur Amount dono theek se likhein!");
+
+    udhaars.push({ rider: r, amount: amt, date: getBusinessDate() });
+    save();
+    renderUdhaars();
+    document.getElementById('udhaarAmount').value = '';
+}
+
+function renderUdhaars() {
+    let html = "";
+    udhaars.forEach((u, index) => {
+        html += `<div style="display:flex; justify-content:space-between; align-items:center; background:#eee; padding:8px; margin-bottom:5px; border-radius:4px;">
+                    <span><b>${u.rider}</b> <br><small>${u.date}</small></span>
+                    <span style="color:#d9534f;font-weight:bold;">Rs ${u.amount}</span>
+                    <button class="btn-success" style="width:auto; padding:4px 8px; font-size:11px;" onclick="promptClearUdhaar(${index})">Clear</button>
+                 </div>`;
+    });
+    if(html === "") html = "<div style='text-align:center;color:#666;'>Koi Udhaar pending nahi hai.</div>";
+    document.getElementById('udhaarList').innerHTML = html;
+}
+
+function promptClearUdhaar(index) {
+    clearUdhaarIndex = index;
+    document.getElementById('udhaarPwdInput').value = "";
+    document.getElementById('udhaarPwdModal').style.display = "flex";
+}
+
+function confirmClearUdhaar() {
+    let pwd = document.getElementById('udhaarPwdInput').value;
+    let user = null;
+    for(let u in adminPasswords) if(adminPasswords[u] === pwd) user = u;
+    
+    if(!user) return alert("Wrong Password! Try again.");
+
+    let uRec = udhaars[clearUdhaarIndex];
+    alert(uRec.rider + " ka Rs " + uRec.amount + " ka udhaar clear ho gaya.\nReceived by: " + user);
+    
+    udhaars.splice(clearUdhaarIndex, 1);
+    save();
+    renderUdhaars();
+    document.getElementById('udhaarPwdModal').style.display = "none";
+}
+
+function openOnlineModal() {
+    let filterDate = document.getElementById('onlineDateFilter').value;
+    if(!filterDate) {
+        filterDate = getBusinessDate();
+        document.getElementById('onlineDateFilter').value = filterDate;
+    }
+    
+    let riderDropdown = document.getElementById('onlineRiderFilter');
+    let currentSelection = riderDropdown.value;
+    riderDropdown.innerHTML = '<option value="">All Riders</option>' + riders.map(r=>`<option value="${r}" ${r===currentSelection?'selected':''}>${r}</option>`).join("");
+    let selectedRider = riderDropdown.value;
+    
+    let searchQuery = (document.getElementById('onlineSearchInput').value || "").toLowerCase();
+    
+    let html = "";
+    let ridersToDisplay = selectedRider ? [selectedRider] : riders;
+    
+    ridersToDisplay.forEach(r => {
+        let onlineOrders = orders.filter(o => {
+            if (o.rider !== r || o.date !== filterDate || getOnline(o) <= 0) return false;
+            if (searchQuery) {
+                let text = (o.orderId + o.customer + getOnline(o)).toLowerCase();
+                if (!text.includes(searchQuery)) return false;
+            }
+            return true;
+        });
+
+        let selfTransfers = riderTransfers.filter(t => {
+            if (t.rider !== r || t.date !== filterDate) return false;
+            if (searchQuery) {
+                let text = (t.amount + " rider transfer").toLowerCase();
+                if (!text.includes(searchQuery)) return false;
+            }
+            return true;
+        });
+        
+        if(onlineOrders.length > 0 || selfTransfers.length > 0) {
+            html += `<div style="background:#eee; padding:8px; margin-bottom:5px; border-radius:4px;">
+                        <b style="font-size:16px;">${r}</b><br>`;
+            
+            onlineOrders.forEach(o => {
+                html += `<span style="color:#007bff; font-weight:bold; display:block; margin-top:4px;">➔ Rs ${getOnline(o)} <small style="color:#555;font-weight:normal;">(Order #${o.orderId} | Date: ${o.date})</small></span>`;
+            });
+
+            selfTransfers.forEach(t => {
+                html += `<span style="color:#17a2b8; font-weight:bold; display:block; margin-top:4px;">➔ Rs ${t.amount} <small style="color:#555;font-weight:normal;">(Rider Self Online Transfer | Time: ${t.time})</small></span>`;
+            });
+
+            html += `</div>`;
+        }
+    });
+    if(html === "") html = "<div style='text-align:center;color:#666;'>Is criteria par koi online payment ya transfer nahi mili.</div>";
+    document.getElementById('onlinePaymentsList').innerHTML = html;
+    document.getElementById('onlineModal').style.display = "flex";
+}
+
+function openRiderDeliveriesModal() {
+    document.getElementById('riderDeliveriesSelect').innerHTML = '<option value="">Select Rider...</option>' + riders.map(r=>`<option value="${r}">${r}</option>`).join("");
+    document.getElementById('riderDelDateFilter').value = getBusinessDate();
+    document.getElementById('riderDeliveriesTableBody').innerHTML = "";
+    document.getElementById('riderDelDueAmount').innerText = "Total Pending Cash (Due): Rs 0";
+    document.getElementById('riderClearedHistory').innerHTML = "";
+    document.getElementById('perRideRate').value = "";
+    document.getElementById('riderPetrolTotal').innerText = "Total Petrol: Rs 0";
+    document.getElementById('riderDeliveriesModal').style.display = "flex";
+}
+
+function showRiderDeliveries() {
+    let r = document.getElementById('riderDeliveriesSelect').value;
+    let filterDate = document.getElementById('riderDelDateFilter').value || getBusinessDate();
+    let tbody = document.getElementById('riderDeliveriesTableBody');
+    tbody.innerHTML = "";
+    
+    if(!r) return;
+    
+    let data = orders.filter(o => o.rider === r && o.date === filterDate);
+    let globalDue = 0;
+    let deliveryCount = 0;
+    
+    orders.forEach(o => {
+        if(o.rider === r && o.status !== "Delivered" && o.status !== "Returned") globalDue += getCod(o);
+    });
+
+    data.forEach(o => {
+        if (o.status !== "Returned") deliveryCount++;
+        let actualIndex = orders.indexOf(o);
+        
+        let cp = getCashPaid(o);
+        let onl = getOnline(o);
+        let cod = getCod(o);
+        
+        // Detailed and styled payment string
+        let payDetails = (cp > 0 || onl > 0) 
+            ? `<div style="font-size:14px; font-weight:bold; color:#0056b3; margin-top:4px;">COD: ${cod} | Cafe Cash: ${cp} | Bank: ${onl}</div>`
+            : `<br><small style="color:#555">COD: ${cod} | Cafe Cash: ${cp} | Bank: ${onl}</small>`;
+
+        let rowStyle = (cp > 0 || onl > 0) ? 'background-color: #d1ecf1;' : '';
+        
+        tbody.innerHTML += `
+        <tr style="${rowStyle}">
+        <td>${o.date}</td>
+        <td>${o.orderId}<br><small>Out: ${o.timeOut}</small></td>
+        <td>${o.customer}</td>
+        <td>Rs ${o.amount}${o.extraAmount ? ' + '+o.extraAmount : ''}${payDetails}</td>
+        <td>${o.rider}</td>
+        <td>${o.status==="Delivered"
+        ?`Delivered<br>By ${o.receivedBy}<br><small>${o.timeIn}</small>`
+        : o.status==="Returned" ? `<span style="color:#dc3545;font-weight:bold;">Returned</span><br>By ${o.receivedBy}<br><small>${o.timeIn}</small>`
+        :`<button class="btn-success" style="margin-bottom:5px;width:100%" onclick="riderDeliveriesModal.style.display='none'; openPassword('deliver',${actualIndex})">Delivered</button>
+          <button class="btn-danger" style="margin-bottom:5px;width:100%;background:#ffc107;color:#000;" onclick="riderDeliveriesModal.style.display='none'; openPassword('return',${actualIndex})">Cancel / Return</button>
+          <button class="manage-btn" style="padding:4px;font-size:12px;width:100%" onclick="riderDeliveriesModal.style.display='none'; openEdit(${actualIndex})">✎ Edit Details</button>`}
+        </td>
+        </tr>`;
+    });
+    
+    document.getElementById('riderDelDueAmount').innerText = "Total Pending Cash (Due): Rs " + globalDue;
+    
+    let riderDeposits = deposits.filter(d => d.rider === r && d.date === filterDate);
+    let historyHtml = "";
+    riderDeposits.forEach(d => {
+        historyHtml += `✅ Rs ${d.amount} cleared by ${d.receivedBy} at ${d.time}<br>`;
+    });
+    document.getElementById('riderClearedHistory').innerHTML = historyHtml;
+    
+    let rateKey = filterDate + "_" + r;
+    let savedRate = rideRates[rateKey] || "";
+    document.getElementById('perRideRate').value = savedRate;
+    let totalPetrol = (savedRate ? parseFloat(savedRate) : 0) * deliveryCount; 
+    document.getElementById('riderPetrolTotal').innerText = "Total Petrol: Rs " + totalPetrol;
+}
+
+function saveRideRate() {
+    let r = document.getElementById('riderDeliveriesSelect').value;
+    let filterDate = document.getElementById('riderDelDateFilter').value || getBusinessDate();
+    if(!r) return;
+
+    let rate = document.getElementById('perRideRate').value;
+    let rateKey = filterDate + "_" + r;
+    rideRates[rateKey] = rate;
+    save(); 
+
+    let dataCount = orders.filter(o => o.rider === r && o.date === filterDate && o.status !== "Returned").length;
+    let totalPetrol = (rate ? parseFloat(rate) : 0) * dataCount;
+    document.getElementById('riderPetrolTotal').innerText = "Total Petrol: Rs " + totalPetrol;
+}
+
+function openClearDataModal() {
+    document.getElementById('clearDataPwd').value = "";
+    document.getElementById('clearDataModal').style.display = "flex";
+}
+
+function confirmClearData() {
+    let pwd = document.getElementById('clearDataPwd').value;
+    if(pwd === "746242") {
+        if(confirm("Are you 100% SURE? Yeh saara record hamesha ke liye delete kar dega!")) {
+            database.ref('posData').remove().then(() => {
+                location.reload();
+            });
+        }
+    } else {
+        alert("Incorrect Password!");
+    }
+}
+
+function showRiderBalance() {
+    let r = document.getElementById('riderSelect').value;
+    let balDiv = document.getElementById('riderBalance');
+    if(!r) { balDiv.innerText = ""; return; }
+    
+    let total = 0;
+    orders.forEach(o => {
+        if(o.rider === r && o.status !== "Delivered" && o.status !== "Returned") total += getCod(o);
+    });
+    
+    if(total > 0) balDiv.innerText = "(Pending Cash: Rs " + total + ")";
+    else balDiv.innerText = "All Clear (Rs 0)";
+}
+
+function addRider(){
+let n=newRiderName.value.trim();
+if(n&&!riders.includes(n)){riders.push(n);save();updateUI();}
+}
+
+function updateUI(){
+riderList.innerHTML=riders.map(r=>`${r} <button class="btn-danger" style="padding:2px 6px;margin:2px;" onclick="deleteRider('${r}')">X</button>`).join(" ");
+riderSelect.innerHTML='<option value="">Select Rider</option>'+riders.map(r=>`<option value="${r}">${r}</option>`).join("");
+let currentPetrolRider = document.getElementById('petrolRiderFilter') ? document.getElementById('petrolRiderFilter').value : "";
+if(document.getElementById('petrolRiderFilter')) {
+    document.getElementById('petrolRiderFilter').innerHTML = '<option value="">All Riders</option>' + riders.map(r=>`<option value="${r}" ${r===currentPetrolRider?'selected':''}>${r}</option>`).join("");
+}
+}
+
+function deleteRider(r){if(confirm("Delete "+r)){riders=riders.filter(x=>x!==r);save();updateUI();}}
+
+deliveryForm.onsubmit=e=>{
+e.preventDefault();
+
+if(riderSelect.value === ""){
+    alert("Bhai, Pehle Rider select karo!");
+    return;
+}
+
+let today = getBusinessDate();
+
+let exists = orders.some(o => o.orderId === orderId.value && o.date === today);
+if(exists) {
+    alert("Yeh pehle se order mojuud hai number change karo");
+    return;
+}
+
+// Handle Payment Types upon dispatch
+let amt = +amount.value;
+let isCod = paymentMethod.value === "COD";
+let isBankPaid = paymentMethod.value === "Bank Paid";
+let isCashPaid = paymentMethod.value === "Cash Paid";
+
+orders.unshift({
+date:today,
+orderId:orderId.value,
+customer:custName.value,
+amount:amt,
+extraAmount:0, 
+codAmount: isCod ? amt : 0, 
+pendingCod: isCod ? amt : 0, 
+onlineAmount: isBankPaid ? amt : 0, 
+cashPaidAmount: isCashPaid ? amt : 0, 
+rider:riderSelect.value,
+payment:paymentMethod.value, 
+status:"Dispatched",
+receivedBy:"",
+timeOut:new Date().toLocaleTimeString(),
+timeIn:"",
+settled: false 
+});
+save();render(orders);deliveryForm.reset();showRiderBalance();
+};
+
+function openPassword(type,i=null){
+actionType=type;actionIndex=i;
+pwdModal.style.display="flex";pwdInput.value="";
+}
+
+function confirmPassword(){
+let user=null;
+for(let u in adminPasswords)if(adminPasswords[u]===pwdInput.value)user=u;
+if(!user)return alert("Wrong Password");
+
+if(actionType === 'deliver') {
+    orders[actionIndex].status="Delivered";
+    orders[actionIndex].receivedBy=user;
+    orders[actionIndex].timeIn=new Date().toLocaleTimeString();
+} else if (actionType === 'return') {
+    orders[actionIndex].status="Returned";
+    orders[actionIndex].receivedBy=user;
+    orders[actionIndex].timeIn=new Date().toLocaleTimeString();
+} else if (actionType === 'allPaid') {
+    let r = actionIndex; 
+    let totalCleared = 0;
+    
+    orders.forEach(o => {
+        if(o.rider === r && o.status !== "Delivered" && o.status !== "Returned") {
+            let c = getCod(o);
+            totalCleared += c;
+            
+            o.status = "Delivered";
+            o.receivedBy = user;
+            o.timeIn = new Date().toLocaleTimeString();
+            
+            if(c > 0) {
+                o.pendingCod = 0;
+                o.settled = true;
+                o.settledBy = user;
+            }
+        }
+    });
+    
+    if(totalCleared > 0) {
+        deposits.push({
+            rider: r,
+            amount: totalCleared,
+            receivedBy: user,
+            date: getBusinessDate(),
+            time: new Date().toLocaleTimeString()
+        });
+    }
+    
+    alert(r + " ke sab pending orders clear ho gaye aur Rs " + totalCleared + " cash jama ho gaya.\nReceived by: " + user);
+}
+
+save();
+render(orders);
+if(backendPanel.style.display === "block") renderBackendData();
+showRiderBalance();
+pwdModal.style.display="none";
+
+if(actionType === 'allPaid') {
+    document.getElementById('riderDeliveriesModal').style.display = "flex";
+    showRiderDeliveries(); 
+}
+}
+
+// Checkbox Handling logic
+function handleEditCheckboxes(type) {
+    let total = orders[editIndex].amount + (+document.getElementById('editExtraAmt').value || 0);
+    if(type === 'Cash') {
+        if(document.getElementById('editChkCashPaid').checked) {
+            document.getElementById('editChkBankPaid').checked = false;
+            document.getElementById('editCashPaidAmt').value = total;
+            document.getElementById('editBankAmt').value = 0;
+            document.getElementById('editCodAmt').value = 0;
+        } else {
+            document.getElementById('editCashPaidAmt').value = 0;
+            autoAdjustCod();
+        }
+    } else if(type === 'Bank') {
+        if(document.getElementById('editChkBankPaid').checked) {
+            document.getElementById('editChkCashPaid').checked = false;
+            document.getElementById('editBankAmt').value = total;
+            document.getElementById('editCashPaidAmt').value = 0;
+            document.getElementById('editCodAmt').value = 0;
+        } else {
+            document.getElementById('editBankAmt').value = 0;
+            autoAdjustCod();
+        }
+    }
+}
+
+function autoAdjustCod() {
+    if(editIndex !== null) {
+        let total = orders[editIndex].amount;
+        let extra = +document.getElementById('editExtraAmt').value || 0; 
+        let bank = +document.getElementById('editBankAmt').value || 0;
+        let cashPaid = +document.getElementById('editCashPaidAmt').value || 0;
+        
+        let newCod = (total + extra) - bank - cashPaid;
+        document.getElementById('editCodAmt').value = newCod < 0 ? 0 : newCod;
+    }
+}
+
+function openEdit(actualIndex) {
+    editIndex = actualIndex;
+    let o = orders[actualIndex];
+    
+    document.getElementById('editRiderSelect').innerHTML = riders.map(r=>`<option value="${r}" ${r===o.rider?'selected':''}>${r}</option>`).join("");
+    document.getElementById('editExtraAmt').value = o.extraAmount || 0; 
+    
+    document.getElementById('editChkBankPaid').checked = false;
+    document.getElementById('editChkCashPaid').checked = false;
+    
+    document.getElementById('editBankAmt').value = getOnline(o);
+    document.getElementById('editCashPaidAmt').value = getCashPaid(o);
+    document.getElementById('editCodAmt').value = getCod(o);
+    
+    document.getElementById('editModal').style.display = "flex";
+}
+
+function saveEdit() {
+    let o = orders[editIndex];
+    let oldCod = getCod(o);
+    o.rider = document.getElementById('editRiderSelect').value;
+    o.extraAmount = +document.getElementById('editExtraAmt').value || 0; 
+    
+    let bankAmt = +document.getElementById('editBankAmt').value || 0;
+    let cashPaidAmt = +document.getElementById('editCashPaidAmt').value || 0;
+    let codAmt = +document.getElementById('editCodAmt').value || 0;
+    
+    o.onlineAmount = bankAmt;
+    o.cashPaidAmount = cashPaidAmt;
+    o.codAmount = codAmt;
+    
+    if(bankAmt > 0 && cashPaidAmt === 0 && codAmt === 0) o.payment = "Bank Paid";
+    else if(cashPaidAmt > 0 && bankAmt === 0 && codAmt === 0) o.payment = "Cash Paid";
+    else if(bankAmt > 0 || cashPaidAmt > 0) o.payment = "Split"; 
+    else o.payment = "COD";
+    
+    if (o.pendingCod !== undefined) {
+        let diff = o.codAmount - oldCod;
+        o.pendingCod += diff;
+        if(o.pendingCod < 0) o.pendingCod = 0;
+    } else {
+        o.pendingCod = o.codAmount;
+    }
+    
+    save();
+    render(orders);
+    document.getElementById('editModal').style.display = "none";
+}
+
+function applyFilter(){
+let s=startDate.value,e=endDate.value,q=searchInput.value.toLowerCase();
+let data=orders.filter(o=>{
+let okDate=true;
+if(s) okDate=o.date>=s;
+if(e) okDate=okDate&&o.date<=e;
+let text=(o.orderId+o.customer+o.rider+o.amount).toLowerCase();
+return okDate && (!q||text.includes(q));
+});
+showHistoryPopup(data);
+}
+
+function resetFilter(){
+startDate.value=endDate.value=searchInput.value="";
+showHistoryPopup(orders);
+}
+
+function showHistoryPopup(data) {
+    let tbody = document.getElementById('historyTableBody');
+    tbody.innerHTML = "";
+    data.forEach(o => {
+        let cp = getCashPaid(o);
+        let onl = getOnline(o);
+        let cod = getCod(o);
+        
+        let payDetails = (cp > 0 || onl > 0) 
+            ? `<div style="font-size:14px; font-weight:bold; color:#0056b3; margin-top:4px;">COD: ${cod} | Cafe Cash: ${cp} | Bank: ${onl}</div>`
+            : `<br><small style="color:#555">COD: ${cod} | Cafe Cash: ${cp} | Bank: ${onl}</small>`;
+
+        let rowStyle = (cp > 0 || onl > 0) ? 'background-color: #d1ecf1;' : '';
+        
+        tbody.innerHTML += `
+        <tr style="${rowStyle}">
+        <td>${o.date}</td>
+        <td>${o.orderId}</td>
+        <td>${o.customer}</td>
+        <td>Rs ${o.amount}${o.extraAmount ? ' + '+o.extraAmount : ''}${payDetails}</td>
+        <td>${o.rider}</td>
+        <td>${o.status==="Delivered"?`Delivered<br><small>${o.timeIn}</small>`:o.status==="Returned"?`<span style="color:#dc3545;font-weight:bold;">Returned</span><br><small>${o.timeIn}</small>`:`Dispatched`}</td>
+        </tr>`;
+    });
+    document.getElementById('historyModal').style.display = "flex";
+}
+
+function render(data){
+logTableBody.innerHTML="";
+let today = getBusinessDate();
+
+let sq = "";
+if(document.getElementById('recentSearchInput')) {
+    sq = document.getElementById('recentSearchInput').value.toLowerCase();
+}
+
+data.forEach((o,i)=>{
+let actualIndex = orders.indexOf(o);
+
+if(o.date !== today) return; 
+
+if(sq) {
+    let text = (o.orderId + o.customer + o.rider + o.amount).toLowerCase();
+    if(!text.includes(sq)) return;
+}
+
+let cp = getCashPaid(o);
+let onl = getOnline(o);
+let cod = getCod(o);
+
+let payDetails = (cp > 0 || onl > 0) 
+    ? `<div style="font-size:14px; font-weight:bold; color:#0056b3; margin-top:4px;">COD: ${cod} | Cafe Cash: ${cp} | Bank: ${onl}</div>`
+    : `<br><small style="color:#555">COD: ${cod} | Cafe Cash: ${cp} | Bank: ${onl}</small>`;
+
+let rowStyle = (cp > 0 || onl > 0) ? 'background-color: #d1ecf1;' : '';
+
+logTableBody.innerHTML+=`
+<tr style="${rowStyle}">
+<td>${o.date}</td>
+<td>${o.orderId}<br><small>Out: ${o.timeOut}</small></td>
+<td>${o.customer}</td>
+<td>Rs ${o.amount}${o.extraAmount ? ' + '+o.extraAmount : ''}${payDetails}</td>
+<td>${o.rider}</td>
+<td>${o.status==="Delivered"
+?`Delivered<br>By ${o.receivedBy}<br><small>${o.timeIn}</small>`
+: o.status==="Returned" ? `<span style="color:#dc3545;font-weight:bold;">Returned</span><br>By ${o.receivedBy}<br><small>${o.timeIn}</small>`
+:`<button class="btn-success" style="margin-bottom:5px;width:100%" onclick="openPassword('deliver',${actualIndex})">Delivered</button>
+  <button class="btn-danger" style="margin-bottom:5px;width:100%;background:#ffc107;color:#000;" onclick="openPassword('return',${actualIndex})">Cancel / Return</button>
+  <button class="manage-btn" style="padding:4px;font-size:12px;width:100%" onclick="openEdit(${actualIndex})">✎ Edit Details</button>`}
+</td>
+</tr>`;
+});
+}
+
+// 🔥 FIREBASE DATA SAVE FUNCTION 🔥
+function save(){
+    database.ref('posData').set({
+        riders: riders,
+        orders: orders,
+        deposits: deposits,
+        advances: advances,
+        rideRates: rideRates,
+        udhaars: udhaars,
+        petrolPayments: petrolPayments,
+        shiftReports: shiftReports,
+        riderTransfers: riderTransfers
+    });
+}
+</script>
+</body>
+</html>
